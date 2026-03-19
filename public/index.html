@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Recherche Web — IA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0c0f14;
+      --surface: #141820;
+      --surface2: #1c2230;
+      --border: #ffffff14;
+      --border2: #ffffff22;
+      --accent: #3b82f6;
+      --accent2: #60a5fa;
+      --text: #f0f4ff;
+      --muted: #7a8499;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    html { background: var(--bg); color: var(--text); font-family: 'Sora', sans-serif; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1rem 4rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 2.5rem;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .logo-text span { color: var(--accent2); }
+
+    .container { width: 100%; max-width: 700px; }
+
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      text-align: center;
+      margin-bottom: 0.75rem;
+    }
+    h1 em { font-style: normal; color: var(--accent2); }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 2.5rem;
+      line-height: 1.6;
+    }
+
+    .chips {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    .chip {
+      padding: 6px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 100px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Sora', sans-serif;
+    }
+    .chip:hover { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      padding: 6px 6px 6px 16px;
+      margin-bottom: 1rem;
+      transition: border-color 0.2s;
+    }
+    .search-box:focus-within { border-color: var(--accent); }
+    .search-box input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 15px;
+      font-family: 'Sora', sans-serif;
+    }
+    .search-box input::placeholder { color: var(--muted); }
+    .btn {
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'Sora', sans-serif;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #2563eb; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; }
+
+    .status-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .status-bar.visible { display: flex; }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .answer-card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+    .answer-card.visible { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:none; } }
+
+    .answer-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent2);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .answer-text {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text);
+    }
+
+    .confidence {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 12px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .conf-haute { background: #052010; color: var(--success); border: 1px solid #1a4a2a; }
+    .conf-moyenne { background: #1c1200; color: var(--warn); border: 1px solid #4a3000; }
+    .conf-faible { background: #1a0808; color: #f87171; border: 1px solid #4a1515; }
+
+    .sources-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 10px;
+      margin-top: 0.5rem;
+    }
+    .source-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      transition: border-color 0.15s;
+    }
+    .source-card:hover { border-color: var(--border2); }
+    .source-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+    .source-url {
+      font-size: 11px;
+      color: var(--accent2);
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .source-resume { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .error-box {
+      background: #1a0808;
+      border: 1px solid #4a1515;
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: #f87171;
+      font-size: 14px;
+      display: none;
+      margin-bottom: 1rem;
+    }
+    .error-box.visible { display: block; }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="logo">
+  <div class="logo-icon">🔍</div>
+  <div class="logo-text">Agent<span>IA</span></div>
+</div>
+
+<div class="container">
+  <h1>Recherche web<br />propulsée par <em>l'IA</em></h1>
+  <p class="subtitle">Posez n'importe quelle question — l'agent cherche, analyse<br />et vous donne une réponse claire avec ses sources.</p>
+
+  <div class="chips" id="chips">
+    <button class="chip" onclick="setQ('Prix du riz et denrées alimentaires aux Comores')">🍚 Prix alimentaires Comores</button>
+    <button class="chip" onclick="setQ('Comment créer une entreprise aux Comores étapes')">🏢 Créer une entreprise</button>
+    <button class="chip" onclick="setQ('Transfert argent Western Union Comores frais')">💸 Transfert argent</button>
+    <button class="chip" onclick="setQ('Opportunités investissement Comores 2024')">📈 Investissement</button>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="q" placeholder="Ex: Quels sont les meilleurs secteurs d'investissement aux Comores ?" />
+    <button class="btn" id="btnSearch" onclick="rechercher()">Rechercher →</button>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="spinner"></div>
+    <span id="statusMsg">Recherche en cours...</span>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="answer-card" id="answerCard">
+    <div class="answer-label">Réponse de l'agent</div>
+    <div class="answer-text" id="answerText"></div>
+    <div id="confDiv"></div>
+  </div>
+
+  <div id="sourcesSection"></div>
+</div>
+
+<div class="footer">Propulsé par Claude (Anthropic) · Fait avec ❤️ pour les entrepreneurs comoriens</div>
+
+<script>
+  function setQ(text) {
+    document.getElementById('q').value = text;
+    document.getElementById('q').focus();
+  }
+
+  document.getElementById('q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') rechercher();
+  });
+
+  async function rechercher() {
+    const question = document.getElementById('q').value.trim();
+    if (!question) return;
+
+    const btn = document.getElementById('btnSearch');
+    const statusBar = document.getElementById('statusBar');
+    const statusMsg = document.getElementById('statusMsg');
+    const errorBox = document.getElementById('errorBox');
+    const answerCard = document.getElementById('answerCard');
+    const sourcesSection = document.getElementById('sourcesSection');
+
+    btn.disabled = true;
+    statusBar.classList.add('visible');
+    errorBox.classList.remove('visible');
+    answerCard.classList.remove('visible');
+    sourcesSection.innerHTML = '';
+    statusMsg.textContent = '🔍 Recherche en cours...';
+
+    try {
+      const res = await fetch('/rechercher', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question })
+      });
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const event = JSON.parse(line.slice(6));
+              handleEvent(event, statusMsg, answerCard, sourcesSection, errorBox);
+            } catch {}
+          }
+        }
+      }
+    } catch (err) {
+      errorBox.textContent = '❌ Impossible de contacter le serveur. Vérifiez que le serveur est démarré.';
+      errorBox.classList.add('visible');
+    } finally {
+      btn.disabled = false;
+      statusBar.classList.remove('visible');
+    }
+  }
+
+  function handleEvent(event, statusMsg, answerCard, sourcesSection, errorBox) {
+    if (event.type === 'status') {
+      statusMsg.textContent = event.message;
+    } else if (event.type === 'erreur') {
+      errorBox.textContent = '❌ Erreur : ' + event.message;
+      errorBox.classList.add('visible');
+    } else if (event.type === 'resultat' && event.data) {
+      const d = event.data;
+      document.getElementById('answerText').textContent = d.reponse || '';
+
+      const confMap = { haute: 'conf-haute', moyenne: 'conf-moyenne', faible: 'conf-faible' };
+      const confLabel = { haute: '✓ Haute confiance', moyenne: '~ Confiance moyenne', faible: '⚠ Faible confiance' };
+      const c = d.confiance || 'moyenne';
+      document.getElementById('confDiv').innerHTML =
+        `<span class="confidence ${confMap[c]}">${confLabel[c]}</span>`;
+
+      answerCard.classList.add('visible');
+
+      if (d.sources && d.sources.length > 0) {
+        sourcesSection.innerHTML = `<div class="sources-title">Sources (${d.sources.length})</div>` +
+          d.sources.map(s => `
+            <div class="source-card">
+              <div class="source-title">${s.titre || 'Source'}</div>
+              <div class="source-url">${s.url || ''}</div>
+              <div class="source-resume">${s.resume || ''}</div>
+            </div>`).join('');
+      }
+    }
+  }
+</script>
+</body>
+</html>
